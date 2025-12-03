@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>VIN Lookup • Vehicle Decoder</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        --bg: #0f172a;
+        --bg-elevated: #111827;
+        --accent: #2563eb;
+        --accent-soft: rgba(37, 99, 235, 0.12);
+        --accent-border: rgba(37, 99, 235, 0.4);
+        --text-main: #e5e7eb;
+        --text-muted: #9ca3af;
+        --border-subtle: #1f2937;
+        --error: #f97373;
+        --radius-lg: 14px;
+        --radius-full: 999px;
+        --shadow-soft: 0 18px 40px rgba(15, 23, 42, 0.7);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: radial-gradient(circle at top, #1f2937 0, #020617 45%, #000 100%);
+        color: var(--text-main);
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 32px 16px;
+      }
+
+      .app-shell {
+        width: 100%;
+        max-width: 980px;
+        background: linear-gradient(145deg, #020617 0%, #020617 35%, #020617 100%);
+        border-radius: 24px;
+        box-shadow: var(--shadow-soft);
+        border: 1px solid rgba(148, 163, 184, 0.08);
+        padding: 24px 24px 28px;
+      }
+
+      @media (min-width: 768px) {
+        .app-shell {
+          padding: 28px 32px 32px;
+        }
+      }
+
+      .header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 20px;
+        margin-bottom: 22px;
+      }
+
+      .title-block {
+        flex: 1 1 auto;
+      }
+
+      .title {
+        font-size: 1.4rem;
+        letter-spacing: 0.02em;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .title-badge {
+        width: 26px;
+        height: 26px;
+        border-radius: 9px;
+        background: radial-gradient(circle at 30% 0, #93c5fd 0, #2563eb 40%, #1d4ed8 100%);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #eff6ff;
+        box-shadow: 0 10px 25px rgba(37, 99, 235, 0.5);
+      }
+
+      .subtitle {
+        font-size: 0.92rem;
+        color: var(--text-muted);
+        margin-top: 4px;
+      }
+
+      .chip-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .chip {
+        font-size: 0.75rem;
+        padding: 4px 10px;
+        border-radius: var(--radius-full);
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        color: var(--text-muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .chip-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: #22c55e;
+      }
+
+      .card {
+        background: radial-gradient(circle at top left, #0b1220 0, #020617 50%);
+        border-radius: var(--radius-lg);
+        border: 1px solid rgba(31, 41, 55, 0.9);
+        padding: 18px 16px 16px;
+        margin-bottom: 20px;
+      }
+
+      @media (min-width: 768px) {
+        .card {
+          padding: 20px 18px 18px;
+        }
+      }
+
+      .card-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .card-title {
+        font-size: 0.98rem;
+        font-weight: 600;
+      }
+
+      .card-subtext {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
+
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .field-label {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
+
+      .input-row {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      @media (min-width: 640px) {
+        .input-row {
+          flex-direction: row;
+          align-items: center;
+        }
+      }
+
+      .input-wrapper {
+        position: relative;
+        flex: 1;
+      }
+
+      .input-prefix {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: var(--text-muted);
+        pointer-events: none;
+      }
+
+      input[type="text"] {
+        width: 100%;
+        padding: 11px 12px 11px 74px;
+        border-radius: 999px;
+        border: 1px solid var(--border-subtle);
+        background: linear-gradient(120deg, #020617, #020617);
+        color: var(--text-main);
+        font-size: 0.9rem;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease,
+          background-color 0.15s ease;
+      }
+
+      input[type="text"]::placeholder {
+        color: #4b5563;
+      }
+
+      input[type="text"]:focus {
+        border-color: var(--accent-border);
+        box-shadow: 0 0 0 1px var(--accent-border),
+          0 0 0 6px rgba(37, 99, 235, 0.2);
+        background: #020617;
+      }
+
+      button {
+        border-radius: 999px;
+        border: 1px solid #1d4ed8;
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: #eff6ff;
+        font-size: 0.9rem;
+        font-weight: 500;
+        padding: 10px 22px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+        transition: transform 0.08s ease-out, box-shadow 0.12s ease-out,
+          background 0.15s ease-out;
+        box-shadow: 0 8px 22px rgba(37, 99, 235, 0.45);
+      }
+
+      button span.icon {
+        font-size: 0.9rem;
+        opacity: 0.9;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 14px 30px rgba(37, 99, 235, 0.55);
+      }
+
+      button:active {
+        transform: translateY(0);
+        box-shadow: 0 6px 15px rgba(37, 99, 235, 0.45);
+      }
+
+      .helper-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.78rem;
+        color: var(--text-muted);
+      }
+
+      .helper-row code {
+        font-size: 0.78rem;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(55, 65, 81, 0.9);
+      }
+
+      .history-card {
+        margin-top: 6px;
+      }
+
+      .history-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 6px;
+      }
+
+      .history-title {
+        font-size: 0.95rem;
+        font-weight: 600;
+      }
+
+      .history-meta {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+      }
+
+      .history-table-wrapper {
+        max-height: 320px;
+        overflow: auto;
+        border-radius: 12px;
+        border: 1px solid rgba(31, 41, 55, 0.95);
+        background: radial-gradient(circle at top left, #020617 0, #020617 40%);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 520px;
+      }
+
+      th,
+      td {
+        padding: 10px 12px;
+        font-size: 0.83rem;
+        text-align: left;
+      }
+
+      th {
+        position: sticky;
+        top: 0;
+        background: #020617;
+        border-bottom: 1px solid rgba(55, 65, 81, 0.9);
+        color: #9ca3af;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+
+      tr:nth-child(even) td {
+        background: rgba(15, 23, 42, 0.9);
+      }
+
+      tr:nth-child(odd) td {
+        background: rgba(15, 23, 42, 0.8);
+      }
+
+      tr:hover td {
+        background: rgba(30, 64, 175, 0.4);
+      }
+
+      .vin-cell {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+        font-size: 0.82rem;
+        letter-spacing: 0.04em;
+      }
+
+      .make-cell {
+        font-weight: 500;
+      }
+
+      .age-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 0.77rem;
+        border: 1px solid rgba(55, 65, 81, 0.95);
+        background: rgba(15, 23, 42, 0.9);
+      }
+
+      .age-pill.fresh {
+        border-color: rgba(52, 211, 153, 0.7);
+        background: rgba(6, 78, 59, 0.7);
+        color: #a7f3d0;
+      }
+
+      .age-pill.mid {
+        border-color: rgba(234, 179, 8, 0.7);
+        background: rgba(161, 98, 7, 0.65);
+        color: #fef3c7;
+      }
+
+      .age-pill.old {
+        border-color: rgba(248, 113, 113, 0.7);
+        background: rgba(127, 29, 29, 0.7);
+        color: #fee2e2;
+      }
+
+      .empty-state {
+        padding: 18px 18px 20px;
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+      }
+
+      .empty-state span {
+        display: block;
+        margin-top: 4px;
+        font-size: 0.8rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="header">
+        <div class="title-block">
+          <div class="title">
+            <span class="title-badge">VIN</span>
+            <span>Vehicle Decoder</span>
+          </div>
+          <p class="subtitle">
+            Decode a VIN via the NHTSA API and keep a local history of lookups.
+          </p>
+        </div>
+
+        <div class="chip-row">
+          <div class="chip">
+            <span class="chip-dot"></span>
+            <span>Backed by SQLite</span>
+          </div>
+          <div class="chip">
+            <span>GET /DecodeVINValuesExtended</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Form Card -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Lookup VIN</div>
+            <div class="card-subtext">
+              Submit a VIN and we’ll fetch Make, Model, and age from the NHTSA API.
+            </div>
+          </div>
+        </div>
+
+        <form method="post" action="{{ url_for('index') }}">
+          <label for="vin" class="field-label">Vehicle Identification Number</label>
+
+          <div class="input-row">
+            <div class="input-wrapper">
+              <span class="input-prefix">VIN</span>
+              <input
+                id="vin"
+                name="vin"
+                type="text"
+                maxlength="32"
+                placeholder="JTEBU5JR6C5089356"
+                required
+                autocomplete="off"
+              />
+            </div>
+
+            <button type="submit">
+              <span class="icon">⏎</span>
+              <span>Decode &amp; Save</span>
+            </button>
+          </div>
+
+          <div class="helper-row">
+            <span>Example: <code>JF1SF65681G740613</code></span>
+            <span>Each lookup is stored in the table below.</span>
+          </div>
+        </form>
+      </section>
+
+      <!-- History Card -->
+      <section class="card history-card">
+        <div class="history-header-row">
+          <div class="history-title">Lookup history</div>
+          <div class="history-meta">
+            {% if vehicles and vehicles|length > 0 %}
+              {{ vehicles|length }} decoded
+              {% if vehicles|length == 1 %}vehicle{% else %}vehicles{% endif %}
+            {% else %}
+              No lookups yet
+            {% endif %}
+          </div>
+        </div>
+
+        {% if vehicles and vehicles|length > 0 %}
+          <div class="history-table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>VIN</th>
+                  <th>Make</th>
+                  <th>Model</th>
+                  <th>Years&nbsp;Old</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for v in vehicles %}
+                  <tr>
+                    <td class="vin-cell">{{ v["vin"] }}</td>
+                    <td class="make-cell">{{ v["make"] or "—" }}</td>
+                    <td>{{ v["model"] or "—" }}</td>
+                    <td>
+                      {% if v["age"] is not none %}
+                        {% set age = v["age"] %}
+                        <span
+                          class="age-pill
+                            {% if age <= 5 %}fresh{% elif age <= 15 %}mid{% else %}old{% endif %}"
+                        >
+                          {{ age }} year{{ "s" if age != 1 else "" }}
+                        </span>
+                      {% else %}
+                        <span class="age-pill">N/A</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            No VINs decoded yet.
+            <span>Run your first lookup above to populate this table.</span>
+          </div>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>
